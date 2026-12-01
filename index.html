@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ФНАФ 4: Ніч у квартирі (Веб-версія)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+        body {
+            background-color: #111111;
+            color: white;
+            font-family: 'Consolas', 'Courier New', monospace;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        #game-wrapper {
+            background-color: #1f1f1f;
+            border: 3px solid #374151;
+            border-radius: 8px;
+            width: 820px;
+            max-width: 98vw;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            overflow: hidden;
+        }
+        /* Головне меню */
+        #start-menu, #end-screen {
+            background-color: #141923;
+            padding: 40px 20px;
+            text-align: center;
+            min-height: 560px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .title {
+            color: #00ff88;
+            font-size: 26px;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        .subtitle {
+            color: #cccccc;
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 30px;
+        }
+        .days-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 25px;
+        }
+        /* Верхня панель */
+        #top-bar {
+            background-color: #1f1f1f;
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #333;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        /* Полотно гри */
+        #canvas-container {
+            background-color: #111;
+            display: flex;
+            justify-content: center;
+            padding: 8px;
+        }
+        canvas {
+            background-color: #141923;
+            border: 2px solid #374151;
+            cursor: pointer;
+            max-width: 100%;
+            height: auto;
+        }
+        /* Нижня панель */
+        #bottom-bar {
+            background-color: #1f1f1f;
+            padding: 10px;
+            border-top: 2px solid #333;
+            text-align: center;
+        }
+        #msg-box {
+            color: #00ff88;
+            font-size: 14px;
+            font-weight: bold;
+            min-height: 22px;
+            margin-bottom: 10px;
+        }
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+        }
+        button {
+            font-family: 'Consolas', monospace;
+            font-weight: bold;
+            color: white;
+            border: 1px solid #555;
+            border-radius: 4px;
+            padding: 7px 11px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: transform 0.1s, filter 0.15s;
+        }
+        button:hover { filter: brightness(1.2); }
+        button:active { transform: scale(0.96); }
+        
+        .btn-dark { background-color: #333333; }
+        .btn-blue { background-color: #1e3a8a; }
+        .btn-police { background-color: #1d4ed8; }
+        .btn-brown { background-color: #451a03; }
+        .btn-red { background-color: #b91c1c; }
+        .btn-teal { background-color: #0f766e; }
+        .btn-orange { background-color: #b45309; }
+        .btn-green { background-color: #16a34a; font-size: 15px; padding: 12px 24px; }
+
+        /* Модальне вікно поїздки до бабусі */
+        #grandma-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 100;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+        }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <!-- ЕКРАН 1: МЕНЮ -->
+    <div id="start-menu">
+        <div class="title">🏠 ФНАФ 4: НІЧ У КВАРТИРІ</div>
+        <div class="subtitle">
+            Батьки в Карпатах, сестра в Тернополі.<br>
+            У тебе 21 000 грн, електроровер до бабусі та двері від бандитів!
+        </div>
+        <div style="color: gold; font-size: 16px; font-weight: bold; margin-bottom: 15px;">
+            Обери, скільки днів потрібно прожити для перемоги:
+        </div>
+        <div class="days-buttons">
+            <button class="btn-blue" onclick="startGame(1)">1 день (Тест)</button>
+            <button class="btn-blue" onclick="startGame(3)">3 дні</button>
+            <button class="btn-blue" onclick="startGame(5)">5 днів</button>
+            <button class="btn-blue" onclick="startGame(7)">7 днів</button>
+            <button class="btn-blue" onclick="startGame(30)">30 днів (Весь місяць)</button>
+        </div>
+        <button class="btn-dark" onclick="toggleFullscreen()">🖥️ Збільшити на весь екран</button>
+    </div>
+
+    <!-- ЕКРАН 2: САМА ГРА -->
+    <div id="game-screen" class="hidden">
+        <div id="top-bar">
+            <div id="status-text">📅 День: 1/5 | 💰 21000 грн | ❤️ 100% | 🍗 100% | 💧 100% | ⏰ 0:00</div>
+            <div>
+                <button class="btn-dark" onclick="toggleFullscreen()">🖥️ Екран</button>
+                <button class="btn-red" onclick="showMenu()">🔄 Нова гра</button>
+            </div>
+        </div>
+
+        <div id="canvas-container">
+            <canvas id="gameCanvas" width="760" height="440"></canvas>
+        </div>
+
+        <div id="bottom-bar">
+            <div id="msg-box">Керування: WASD / Стрілки або натискай мишкою прямо на об'єкти в кімнаті!</div>
+            <div class="btn-row">
+                <button class="btn-dark" onclick="clickDoor()">🚪 Двері</button>
+                <button class="btn-dark" onclick="peepHole()">👁️ Глазок</button>
+                <button class="btn-blue" onclick="clickBed()">🛏️ Ліжко</button>
+                <button class="btn-brown" onclick="clickCloset()">🚪 Шафа</button>
+                <button class="btn-police" onclick="clickPolice()">📞 Поліція</button>
+                <button class="btn-red" onclick="clickFight()">🥊 Побити</button>
+                <button class="btn-teal" onclick="buyFood()">🍎 Їжа (-350)</button>
+                <button class="btn-orange" onclick="rideToGrandma()">⚡ Ровер</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ЕКРАН 3: КІНЕЦЬ ГРИ -->
+    <div id="end-screen" class="hidden">
+        <div id="end-title" class="title"></div>
+        <div id="end-subtitle" class="subtitle"></div>
+        <button class="btn-green" onclick="showMenu()">🔄 Почати нову гру</button>
+    </div>
+</div>
+
+<!-- Чорний екран поїздки до бабусі -->
+<div id="grandma-modal">
+    <div style="font-size: 24px; font-weight: bold; margin-bottom: 15px;">⚡ ЇДЕ ДО БАБУСІ...</div>
+    <div style="color: #aaa; margin-bottom: 30px;">Електроровер мчить дорогою!</div>
+    <button class="btn-green" onclick="finishGrandmaVisit()">Виконати завдання та пограти в Minecraft ⛏️</button>
+</div>
+
+<script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let targetDays = 5;
+    let currentDay = 1;
+    let budget = 21000;
+    let health = 100;
+    let hunger = 100;
+    let thirst = 100;
+    let hour = 0;
+
+    let doorLocked = true;
+    let isSleeping = false;
+    let isHiddenInCloset = false;
+    let banditsKnocking = false;
+    let banditsBrokeIn = false;
+    let gameRunning = false;
+    let gameTimer = null;
+
+    // Координати персонажа
+    let px = 380;
+    let py = 260;
+    const speed = 20;
+
+    function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+            document.exitFullscreen().catch(() => {});
+        }
+    }
+
+    function showMenu() {
+        gameRunning = false;
+        clearInterval(gameTimer);
+        document.getElementById("start-menu").classList.remove("hidden");
+        document.getElementById("game-screen").classList.add("hidden");
+        document.getElementById("end-screen").classList.add("hidden");
+    }
+
+    function startGame(days) {
+        targetDays = days;
+        currentDay = 1;
+        budget = 21000;
+        health = 100;
+        hunger = 100;
+        thirst = 100;
+        hour = 0;
+
+        doorLocked = true;
+        isSleeping = false;
+        isHiddenInCloset = false;
+        banditsKnocking = false;
+        banditsBrokeIn = false;
+        px = 380;
+        py = 260;
+        gameRunning = true;
+
+        document.getElementById("start-menu").classList.add("hidden");
+        document.getElementById("end-screen").classList.add("hidden");
+        document.getElementById("game-screen").classList.remove("hidden");
+
+        setMsg(`День 1 із ${targetDays}. Тримай двері зачиненими вночі!`, "#00ff88");
+        updateStatus();
+        draw();
+
+        clearInterval(gameTimer);
+        gameTimer = setInterval(gameLoop, 3500);
+    }
+
+    function setMsg(text, color = "#00ff88") {
+        const box = document.getElementById("msg-box");
+        box.innerText = text;
+        box.style.color = color;
+    }
+
+    function updateStatus() {
+        let st = `📅 День: ${currentDay}/${targetDays} | 💰 ${budget} грн | ❤️ ${health}% | 🍗 ${hunger}% | 💧 ${thirst}% | ⏰ ${hour}:00 / 6:00`;
+        if (isSleeping) st += " [СПИТЬ]";
+        else if (isHiddenInCloset) st += " [У ШАФІ]";
+        else if (banditsBrokeIn) st += " ⚠️ БАНДИТ У КІМНАТІ!";
+        document.getElementById("status-text").innerText = st;
+    }
+
+    // Малювання кімнати та персонажів (як у твоєму Python-варіанті)
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Сірі стіни по периметру
+        ctx.fillStyle = "#4b5563";
+        ctx.fillRect(0, 0, 760, 440);
+
+        // Картата підлога (стиль FNAF 4)
+        const tile = 40;
+        for (let r = 0; r < 10; r++) {
+            for (let c = 0; c < 18; c++) {
+                ctx.fillStyle = (r + c) % 2 === 0 ? "#111827" : "#1f2937";
+                ctx.fillRect(20 + c * tile, 20 + r * tile, tile, tile);
+            }
+        }
+
+        // 1. ДВЕРІ (Зверху)
+        ctx.fillStyle = doorLocked ? "#16a34a" : "#b91c1c";
+        ctx.fillRect(300, 10, 160, 32);
+        ctx.strokeStyle = "white";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(300, 10, 160, 32);
+        ctx.fillStyle = "white";
+        ctx.font = "bold 12px Consolas";
+        ctx.textAlign = "center";
+        ctx.fillText(doorLocked ? "ДВЕРІ: ЗАМКНЕНО" : "ДВЕРІ: ВІДЧИНЕНО", 380, 30);
+
+        // 2. ШАФА (Зліва вгорі)
+        ctx.fillStyle = "#451a03";
+        ctx.fillRect(45, 50, 95, 95);
+        ctx.strokeStyle = "#9a3412";
+        ctx.strokeRect(45, 50, 95, 95);
+        ctx.fillStyle = "white";
+        ctx.fillText("ШАФА", 92, 92);
+        ctx.fillText("(Сховатись)", 92, 110);
+
+        // 3. ЇЖА / ХОЛОДИЛЬНИК (Зліва знизу)
+        ctx.fillStyle = "#0f766e";
+        ctx.fillRect(45, 200, 90, 95);
+        ctx.strokeStyle = "#2dd4bf";
+        ctx.strokeRect(45, 200, 90, 95);
+        ctx.fillStyle = "white";
+        ctx.fillText("ЇЖА", 90, 242);
+        ctx.fillText("(-350грн)", 90, 260);
+
+        // 4. ЛІЖКО (Справа)
+        ctx.fillStyle = "#1e3a8a";
+        ctx.fillRect(550, 70, 150, 190);
+        ctx.strokeStyle = "#60a5fa";
+        ctx.strokeRect(550, 70, 150, 190);
+        // Подушка
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillRect(568, 88, 114, 42);
+        ctx.fillStyle = "white";
+        ctx.fillText("ЛІЖКО", 625, 165);
+        ctx.fillText("(Спати / Встати)", 625, 183);
+
+        // 5. ТЕЛЕФОН ПОЛІЦІЇ (Справа знизу)
+        ctx.fillStyle = "#1d4ed8";
+        ctx.fillRect(565, 295, 115, 75);
+        ctx.strokeStyle = "#93c5fd";
+        ctx.strokeRect(565, 295, 115, 75);
+        ctx.fillStyle = "white";
+        ctx.fillText("ТЕЛЕФОН", 622, 328);
+        ctx.fillText("(Поліція)", 622, 346);
+
+        // 6. ЕЛЕКТРОРОВЕР (Знизу по центру)
+        ctx.fillStyle = "#b45309";
+        ctx.fillRect(280, 355, 200, 52);
+        ctx.strokeStyle = "#fbbf24";
+        ctx.strokeRect(280, 355, 200, 52);
+        ctx.fillStyle = "white";
+        ctx.fillText("⚡ ЕЛЕКТРОРОВЕР (До бабусі)", 380, 385);
+
+        // 7. БАНДИТ (Якщо активний — з'являється біля дверей або в кімнаті!)
+        if (banditsKnocking || banditsBrokeIn) {
+            let bx = 380;
+            let by = banditsBrokeIn ? 140 : 65;
+            ctx.fillStyle = "#7f1d1d";
+            ctx.fillRect(bx - 18, by - 15, 36, 40);
+            ctx.strokeStyle = "black";
+            ctx.strokeRect(bx - 18, by - 15, 36, 40);
+            // Червоні очі
+            ctx.fillStyle = "red";
+            ctx.beginPath();
+            ctx.arc(bx - 7, by - 3, 4, 0, Math.PI * 2);
+            ctx.arc(bx + 7, by - 3, 4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // 8. ЖИВИЙ ПЕРСОНАЖ (Якщо не спить і не в шафі)
+        if (!isSleeping && !isHiddenInCloset) {
+            // Тіло (смугаста футболка)
+            ctx.fillStyle = "#1e293b";
+            ctx.fillRect(px - 14, py - 6, 28, 22);
+            ctx.fillStyle = "#94a3b8";
+            ctx.fillRect(px - 14, py, 28, 4);
+            ctx.fillRect(px - 14, py + 8, 28, 4);
+
+            // Голова
+            ctx.fillStyle = "#fde047";
+            ctx.fillRect(px - 12, py - 26, 24, 20);
+            // Волосся
+            ctx.fillStyle = "#451a03";
+            ctx.fillRect(px - 12, py - 28, 24, 7);
+
+            // Живі очі
+            ctx.fillStyle = "black";
+            ctx.fillRect(px - 8, py - 16, 4, 6);
+            ctx.fillRect(px + 4, py - 16, 4, 6);
+            ctx.fillStyle = "white";
+            ctx.fillRect(px - 7, py - 15, 2, 2);
+            ctx.fillRect(px + 5, py - 15, 2, 2);
+
+            // Ноги
+            ctx.fillStyle = "#1d4ed8";
+            ctx.fillRect(px - 10, py + 16, 7, 12);
+            ctx.fillRect(px + 3, py + 16, 7, 12);
+        }
+    }
+
+    // Дії гравця
+    function clickDoor() {
+        isSleeping = false;
+        doorLocked = !doorLocked;
+        setMsg(doorLocked ? "🔒 Двері надійно замкнено." : "🚪 Двері відчинено! Обережно!", doorLocked ? "#00ff88" : "yellow");
+        updateStatus();
+        draw();
+    }
+
+    function peepHole() {
+        if (banditsKnocking) {
+            setMsg("👁️ У глазок видно червоні очі бандита прямо за дверима!", "orange");
+        } else {
+            setMsg("👁️ У глазок нікого не видно, на сходах спокійно.", "#38bdf8");
+        }
+    }
+
+    function clickBed() {
+        if (hour >= 6) {
+            health = Math.min(100, health + 15);
+            setMsg("🤸‍♂️ Зарядку зроблено! Здоров'я +15.", "gold");
+        } else {
+            isSleeping = !isSleeping;
+            isHiddenInCloset = false;
+            setMsg(isSleeping ? "🛏️ Ти ліг спати. Натисни ще раз або рухайся, щоб встати." : "🛏️ Ти встав з ліжка.", "cyan");
+        }
+        updateStatus();
+        draw();
+    }
+
+    function clickCloset() {
+        isHiddenInCloset = !isHiddenInCloset;
+        isSleeping = false;
+        setMsg(isHiddenInCloset ? "🚪 Ти заховався у шафі." : "🚪 Ти вийшов із шафи.", "#38bdf8");
+        updateStatus();
+        draw();
+    }
+
+    function clickPolice() {
+        if (banditsKnocking || banditsBrokeIn) {
+            banditsKnocking = false;
+            banditsBrokeIn = false;
+            setMsg("🚓 Поліція приїхала і прогнала бандита!", "#38bdf8");
+        } else {
+            setMsg("📞 Поліція на зв'язку. Біля будинку тихо.", "#38bdf8");
+        }
+        updateStatus();
+        draw();
+    }
+
+    function clickFight() {
+        if (banditsBrokeIn) {
+            banditsBrokeIn = false;
+            banditsKnocking = false;
+            setMsg("🥊 Ти вирубив бандита в кімнаті! Чудовий удар!", "gold");
+        } else {
+            setMsg("🥊 У кімнаті нікого бити немає.", "orange");
+        }
+        updateStatus();
+        draw();
+    }
+
+    function buyFood() {
+        if (budget >= 350) {
+            budget -= 350;
+            hunger = Math.min(100, hunger + 35);
+            thirst = Math.min(100, thirst + 40);
+            health = Math.min(100, health + 20);
+            setMsg("🍎 Ти купив їжу й поїв (-350 грн). Сили відновлено!", "#00ff88");
+        } else {
+            setMsg("❌ Не вистачає грошей! Їдь до бабусі на ровері!", "red");
+        }
+        updateStatus();
+    }
+
+    function rideToGrandma() {
+        document.getElementById("grandma-modal").style.display = "flex";
+    }
+
+    function finishGrandmaVisit() {
+        document.getElementById("grandma-modal").style.display = "none";
+        const rewards = [1500, 2000, 2500];
+        const reward = rewards[Math.floor(Math.random() * rewards.length)];
+        budget += reward;
+        setMsg(`⛏️ Завдання бабусі виконано (+${reward} грн), пограв у Майнкрафт!`, "#facc15");
+        updateStatus();
+    }
+
+    // Керування клавіатурою
+    window.addEventListener("keydown", (e) => {
+        if (!gameRunning) return;
+        const k = e.key.toLowerCase();
+        let nx = px, ny = py;
+
+        if (k === "w" || k === "arrowup") ny -= speed;
+        else if (k === "s" || k === "arrowdown") ny += speed;
+        else if (k === "a" || k === "arrowleft") nx -= speed;
+        else if (k === "d" || k === "arrowright") nx += speed;
+        else return;
+
+        if (nx >= 50 && nx <= 710 && ny >= 50 && ny <= 390) {
+            px = nx;
+            py = ny;
+            isSleeping = false;
+            isHiddenInCloset = false;
+            updateStatus();
+            draw();
+        }
+    });
+
+    // Клік мишкою по кімнаті
+    canvas.addEventListener("click", (e) => {
+        if (!gameRunning) return;
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const cx = (e.clientX - rect.left) * scaleX;
+        const cy = (e.clientY - rect.top) * scaleY;
+
+        px = Math.max(50, Math.min(710, cx));
+        py = Math.max(50, Math.min(390, cy));
+        isSleeping = false;
+        isHiddenInCloset = false;
+
+        if (cy < 60 && cx >= 280 && cx <= 480) clickDoor();
+        else if (cx < 150 && cy < 155) clickCloset();
+        else if (cx < 150 && cy >= 190 && cy <= 305) buyFood();
+        else if (cx > 540 && cy < 265) clickBed();
+        else if (cx > 550 && cy >= 285) clickPolice();
+        else if (cx >= 270 && cx <= 490 && cy >= 345) rideToGrandma();
+        else {
+            updateStatus();
+            draw();
+        }
+    });
+
+    function showEndScreen(won) {
+        gameRunning = false;
+        clearInterval(gameTimer);
+        document.getElementById("game-screen").classList.add("hidden");
+        const endScreen = document.getElementById("end-screen");
+        endScreen.classList.remove("hidden");
+
+        const title = document.getElementById("end-title");
+        const sub = document.getElementById("end-subtitle");
+
+        if (won) {
+            title.innerText = `🏆 ПЕРЕМОГА! ТИ ПРОЖИВ УСІ ${targetDays} ДНІВ!`;
+            title.style.color = "gold";
+            sub.innerHTML = `Батьки повернулися з Карпат!<br>Твій фінальний бюджет: ${budget} грн<br>Ти втримав квартиру та зробив ранкову зарядку! 🤸‍♂️`;
+        } else {
+            title.innerText = "💀 ПОРАЗКА! ГРА ЗАКІНЧЕНА";
+            title.style.color = "#ef4444";
+            sub.innerText = `Ти протримався до ${currentDay}-го дня, але здоров'я впало до нуля.`;
+        }
+    }
+
+    // Головний ігровий цикл
+    function gameLoop() {
+        if (!gameRunning) return;
+
+        hunger = Math.max(0, hunger - 2);
+        thirst = Math.max(0, thirst - 3);
+        if (hunger === 0 || thirst === 0) {
+            health = Math.max(0, health - 5);
+        }
+
+        // Поява бандитів
+        if (Math.random() < 0.35) {
+            banditsKnocking = true;
+            if (isSleeping) {
+                isSleeping = false;
+                setMsg("💥 ТУК-ТУК! Ти прокинувся від стуку бандита!", "orange");
+            } else if (isHiddenInCloset) {
+                setMsg("💥 Бандит стукає, але ти у безпеці в шафі.", "cyan");
+            } else if (!doorLocked) {
+                banditsBrokeIn = true;
+                health = Math.max(0, health - 25);
+                setMsg("⚠️ БАНДИТ УВІРВАВСЯ В КІМНАТУ (-25 здоров'я)! Бий його!", "red");
+            } else {
+                setMsg("💥 Бандит біля дверей! Перевір глазок або виклич поліцію!", "yellow");
+            }
+        }
+
+        if (health <= 0) {
+            showEndScreen(false);
+            return;
+        }
+
+        hour++;
+        if (hour >= 6) {
+            if (currentDay >= targetDays) {
+                showEndScreen(true);
+                return;
+            } else {
+                currentDay++;
+                hour = 0;
+                banditsKnocking = false;
+                banditsBrokeIn = false;
+                health = Math.min(100, health + 15);
+                setMsg(`☀️ РАНКОВА ЗАРЯДКА! Почався День ${currentDay} із ${targetDays} (+15 здоров'я)!`, "gold");
+            }
+        }
+
+        updateStatus();
+        draw();
+    }
+</script>
+
+</body>
+</html>
